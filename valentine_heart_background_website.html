@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Be My Valentine</title>
+  <style>
+    :root {
+      --bg1: #0b1020;
+      --bg2: #1b0f2e;
+      --bg3: #2b0c1a;
+      --text: #ffffff;
+      --shadow: rgba(0, 0, 0, 0.35);
+      --glass: rgba(255, 255, 255, 0.10);
+      --glass-border: rgba(255, 255, 255, 0.20);
+      --btn: rgba(255, 255, 255, 0.14);
+      --btn-border: rgba(255, 255, 255, 0.28);
+      --btn-yes: rgba(255, 0, 128, 0.25);
+      --btn-yes-border: rgba(255, 0, 128, 0.55);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background:
+        radial-gradient(1200px 800px at 20% 20%, var(--bg2), transparent 70%),
+        radial-gradient(1000px 700px at 80% 70%, var(--bg3), transparent 65%),
+        linear-gradient(135deg, var(--bg1), #080714);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      touch-action: manipulation;
+    }
+
+    /* Background layers */
+    .layer {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .hearts { z-index: 1; }
+    .graffitiLayer { z-index: 3; opacity: 0; transition: opacity 400ms ease; }
+
+    .vignette {
+      position: absolute;
+      inset: -2px;
+      z-index: 0;
+      background: radial-gradient(closest-side, transparent 60%, rgba(0,0,0,0.45));
+      pointer-events: none;
+    }
+
+    .heart {
+      position: absolute;
+      bottom: -48px;
+      will-change: transform;
+      filter: drop-shadow(0 10px 18px rgba(0,0,0,0.28));
+      animation: floatUp linear infinite;
+      user-select: none;
+    }
+
+    @keyframes floatUp {
+      from { transform: translate3d(0, 0, 0) rotate(0deg); }
+      to { transform: translate3d(var(--drift, 0px), calc(-1 * (100vh + 140px)), 0) rotate(var(--rot, 360deg)); }
+    }
+
+    .sparkle {
+      position: absolute;
+      width: 2px;
+      height: 2px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.6);
+      opacity: 0.35;
+      animation: twinkle 3.5s ease-in-out infinite;
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.15; transform: scale(1); }
+      50% { opacity: 0.65; transform: scale(1.8); }
+    }
+
+    /* Card */
+    .card {
+      position: relative;
+      z-index: 2;
+      width: min(92vw, 520px);
+      padding: 22px 18px;
+      border-radius: 22px;
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 20px 60px var(--shadow);
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1.08;
+      font-size: clamp(26px, 6vw, 44px);
+      text-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .sub {
+      margin: 12px 0 0;
+      opacity: 0.9;
+      font-size: 14px;
+    }
+
+    .btnRow {
+      position: relative;
+      margin-top: 18px;
+      height: 84px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--btn-border);
+      background: var(--btn);
+      color: white;
+      border-radius: 16px;
+      padding: 14px 14px;
+      font-weight: 800;
+      font-size: 18px;
+      box-shadow: 0 12px 26px rgba(0,0,0,0.25);
+      transform: translateZ(0);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .btnYes {
+      background: linear-gradient(135deg, var(--btn-yes), rgba(255,255,255,0.12));
+      border-color: var(--btn-yes-border);
+    }
+
+    /* The "No" button is positioned absolutely within the row and will run away */
+    .noWrap {
+      position: relative;
+      height: 84px;
+    }
+
+    .btnNo {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      cursor: not-allowed;
+      user-select: none;
+      touch-action: none;
+    }
+
+    /* Success view */
+    .success {
+      display: none;
+      margin-top: 18px;
+      padding: 14px;
+      border-radius: 18px;
+      background: rgba(0,0,0,0.18);
+      border: 1px solid rgba(255,255,255,0.18);
+    }
+
+    .success h2 {
+      margin: 6px 0 10px;
+      font-size: clamp(20px, 5vw, 30px);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+    }
+
+    .gifBox {
+      width: 100%;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.18);
+      box-shadow: 0 14px 40px rgba(0,0,0,0.35);
+    }
+
+    .gifBox img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* Graffiti */
+    .tag {
+      position: absolute;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      transform: rotate(var(--r));
+      text-shadow: 0 10px 22px rgba(0,0,0,0.45);
+      filter: saturate(1.25);
+      opacity: 0;
+      animation: tagPop 900ms ease forwards;
+      user-select: none;
+      pointer-events: none;
+      mix-blend-mode: screen;
+    }
+
+    @keyframes tagPop {
+      0% { opacity: 0; transform: translateY(10px) rotate(var(--r)) scale(0.9); }
+      60% { opacity: 0.95; transform: translateY(0) rotate(var(--r)) scale(1.06); }
+      100% { opacity: 0.85; transform: translateY(0) rotate(var(--r)) scale(1.0); }
+    }
+
+    /* Small bounce for the card on yes */
+    .pop {
+      animation: pop 520ms cubic-bezier(.2,.9,.2,1);
+    }
+
+    @keyframes pop {
+      0% { transform: scale(0.98); }
+      55% { transform: scale(1.02); }
+      100% { transform: scale(1); }
+    }
+
+    /* Reduce motion */
+    @media (prefers-reduced-motion: reduce) {
+      .heart, .sparkle, .tag { animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layer hearts" id="hearts" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+  <div class="layer graffitiLayer" id="graffiti" aria-hidden="true"></div>
+
+  <main class="card" id="card">
+    <h1>"Laddu, will you be my valentine?"</h1>
+    <p class="sub">Pick wisely 😌</p>
+
+    <div class="btnRow" id="btnRow">
+      <button class="btn btnYes" id="yesBtn">Yes</button>
+
+      <div class="noWrap" id="noWrap">
+        <button class="btn btnNo" id="noBtn" tabindex="-1" aria-disabled="true">No</button>
+      </div>
+    </div>
+
+    <section class="success" id="success">
+      <h2><strong>I knew you love me</strong> 💃🕺</h2>
+      <div class="gifBox">
+        <!-- You can swap this URL for any dancing gif you like -->
+        <img alt="Dancing celebration" src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExN3M0a2x4aWZrNjR2b3VxZG56Y2k0dGQwZ3FsaGZ6d2V2cXk0bGZ1diZlcD12MV9naWZzX3NlYXJjaCZjdD1n/3oEjI6SIIHBdRxXI40/giphy.gif" />
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // ===== Floating hearts background =====
+    const heartsLayer = document.getElementById('hearts');
+    const EMOJIS = ['💖', '💗', '💘', '💝', '💞', '❤️', '🩷'];
+
+    // sparkles
+    const sparkleCount = 34;
+    for (let i = 0; i < sparkleCount; i++) {
+      const s = document.createElement('div');
+      s.className = 'sparkle';
+      s.style.left = `${Math.random() * 100}%`;
+      s.style.top = `${Math.random() * 100}%`;
+      s.style.animationDelay = `${Math.random() * 3.5}s`;
+      s.style.opacity = (0.12 + Math.random() * 0.35).toFixed(2);
+      heartsLayer.appendChild(s);
+    }
+
+    function makeHeart(delay = null) {
+      const heart = document.createElement('div');
+      heart.className = 'heart';
+      heart.textContent = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
+
+      const size = 16 + Math.random() * 38;
+      const left = Math.random() * 100;
+      const duration = 7 + Math.random() * 10;
+      const drift = (Math.random() * 220 - 110).toFixed(0) + 'px';
+      const rot = (Math.random() * 520 - 260).toFixed(0) + 'deg';
+
+      heart.style.left = `${left}%`;
+      heart.style.fontSize = `${size}px`;
+      heart.style.animationDuration = `${duration}s`;
+      heart.style.animationDelay = `${delay ?? (Math.random() * 7)}s`;
+      heart.style.setProperty('--drift', drift);
+      heart.style.setProperty('--rot', rot);
+      heart.style.opacity = (0.35 + Math.random() * 0.65).toFixed(2);
+      return heart;
+    }
+
+    const heartCount = 26;
+    for (let i = 0; i < heartCount; i++) heartsLayer.appendChild(makeHeart());
+
+    setInterval(() => {
+      const hearts = Array.from(heartsLayer.querySelectorAll('.heart'));
+      if (hearts.length > heartCount) hearts[0].remove();
+      heartsLayer.appendChild(makeHeart(0));
+    }, 1200);
+
+    // ===== Buttons behavior (mobile-first) =====
+    const yesBtn = document.getElementById('yesBtn');
+    const noBtn = document.getElementById('noBtn');
+    const noWrap = document.getElementById('noWrap');
+    const btnRow = document.getElementById('btnRow');
+
+    const card = document.getElementById('card');
+    const success = document.getElementById('success');
+    const graffiti = document.getElementById('graffiti');
+
+    // Prevent any interaction on "No"
+    ['click', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'touchstart', 'touchend'].forEach(evt => {
+      noBtn.addEventListener(evt, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        return false;
+      }, { passive: false });
+    });
+
+    // Move "No" away when the user gets close (cursor) or touches
+    function moveNoAway(clientX, clientY) {
+      if (success.style.display === 'block') return;
+
+      const rowRect = btnRow.getBoundingClientRect();
+      const wrapRect = noWrap.getBoundingClientRect();
+
+      // Bounds for the button to move inside the row area
+      const maxX = rowRect.width - wrapRect.width;
+      const maxY = rowRect.height - wrapRect.height;
+
+      // If the row is too tight, just wiggle
+      const wiggle = () => {
+        const dx = (Math.random() * 18 - 9);
+        const dy = (Math.random() * 14 - 7);
+        noWrap.style.transform = `translate(${dx}px, ${dy}px)`;
+      };
+
+      if (maxX < 8 || maxY < 0) {
+        wiggle();
+        return;
+      }
+
+      // Choose a new random position that is farther from the pointer
+      const attempts = 10;
+      let best = null;
+
+      for (let i = 0; i < attempts; i++) {
+        const x = Math.random() * maxX;
+        const y = (Math.random() * Math.max(0, maxY));
+
+        const candidateCenterX = rowRect.left + (rowRect.width / 2) + (x - maxX / 2);
+        const candidateCenterY = rowRect.top + (rowRect.height / 2) + (y - maxY / 2);
+        const dist2 = (candidateCenterX - clientX) ** 2 + (candidateCenterY - clientY) ** 2;
+
+        if (!best || dist2 > best.dist2) best = { x, y, dist2 };
+      }
+
+      noWrap.style.transition = 'transform 180ms ease-out';
+      noWrap.style.transform = `translate(${best.x}px, ${best.y}px)`;
+    }
+
+    // Desktop cursor approach
+    noBtn.addEventListener('pointerenter', (e) => moveNoAway(e.clientX, e.clientY));
+    noBtn.addEventListener('pointermove', (e) => moveNoAway(e.clientX, e.clientY));
+
+    // Mobile touch approach
+    noBtn.addEventListener('touchstart', (e) => {
+      const t = e.touches?.[0];
+      if (t) moveNoAway(t.clientX, t.clientY);
+    }, { passive: false });
+
+    // Also run away if the user touches anywhere near the No side
+    btnRow.addEventListener('pointermove', (e) => {
+      const r = noBtn.getBoundingClientRect();
+      const near = e.clientX > r.left - 18 && e.clientX < r.right + 18 && e.clientY > r.top - 18 && e.clientY < r.bottom + 18;
+      if (near) moveNoAway(e.clientX, e.clientY);
+    });
+
+    // ===== YES click -> show celebration =====
+    function randInt(a, b) { return Math.floor(a + Math.random() * (b - a + 1)); }
+
+    function spawnGraffitiTags() {
+      const tags = [
+        'LOVE', 'YES!', 'CUTIE', 'MINE', '💘', '💖', '🩷', 'FOREVER', 'XOXO', 'VIBES', 'YAY!', 'SWEET'
+      ];
+
+      const count = 42;
+      graffiti.innerHTML = '';
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+
+      for (let i = 0; i < count; i++) {
+        const el = document.createElement('div');
+        el.className = 'tag';
+        el.textContent = tags[randInt(0, tags.length - 1)];
+
+        const left = Math.random() * 100;
+        const top = Math.random() * 100;
+        const size = randInt(16, Math.max(18, Math.min(54, Math.floor(w / 8))));
+        const rot = randInt(-35, 35) + 'deg';
+        const delay = (Math.random() * 0.6).toFixed(2) + 's';
+
+        // Neon-ish random color
+        const hue = randInt(300, 360); // pink/purple range
+        const hue2 = randInt(170, 220); // teal/blue accent
+        const useAlt = Math.random() > 0.65;
+        const color = useAlt ? `hsl(${hue2} 95% 70%)` : `hsl(${hue} 95% 75%)`;
+
+        el.style.left = `${left}%`;
+        el.style.top = `${top}%`;
+        el.style.fontSize = `${size}px`;
+        el.style.setProperty('--r', rot);
+        el.style.color = color;
+        el.style.animationDelay = delay;
+
+        graffiti.appendChild(el);
+      }
+
+      graffiti.style.opacity = '1';
+    }
+
+    yesBtn.addEventListener('click', () => {
+      // lock the No runaway after success
+      success.style.display = 'block';
+      card.classList.remove('pop');
+      void card.offsetWidth; // reflow
+      card.classList.add('pop');
+
+      // hide question buttons after yes (optional, cleaner on mobile)
+      yesBtn.style.display = 'none';
+      noWrap.style.display = 'none';
+      document.querySelector('.sub').textContent = 'Best decision ever 😏';
+
+      spawnGraffitiTags();
+
+      // Extra hearts burst (quick)
+      for (let i = 0; i < 10; i++) {
+        const h = makeHeart(0);
+        h.style.left = `${45 + (Math.random() * 20 - 10)}%`;
+        h.style.fontSize = `${28 + Math.random() * 30}px`;
+        h.style.opacity = '0.95';
+        heartsLayer.appendChild(h);
+      }
+    });
+
+    // Keep No somewhere reasonable on resize
+    window.addEventListener('resize', () => {
+      noWrap.style.transform = 'translate(0, 0)';
+    });
+  </script>
+</body>
+</html>
